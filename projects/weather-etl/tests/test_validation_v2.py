@@ -253,6 +253,7 @@ def test_reject_weather():
 
     mock_validated_weather.assert_called_once_with(fake_data)
 
+
 def test_store_weather():
     fake_validated_weather={
         "latitude": 38.952625,
@@ -282,3 +283,58 @@ def test_store_weather():
     assert uploaded_data["ContentType"] == "application/json"
     assert result == fake_raw_object
     mock_s3_create.assert_called_once()
+
+def test_serialization_failure():
+    
+    fake_validated_weather={
+        "latitude": 38.952625,
+        "longitude": -92.36982,
+        "time": "2026-11-19T10:00",
+        "temperature": 19,
+        "units": "℃",
+        "message": "Success",
+        "invalid_field": {1, 2, 3}
+    }
+    fake_raw_object = "weather/38.952625_-92.36982/20261119_1000.json"
+    
+    mock_s3 = Mock()
+
+    with patch (
+        "run_weather_V2.create_s3_client",
+        return_value = mock_s3
+    ) as mock_s3_client:
+        with pytest.raises(TypeError, match = "not JSON serializable"):
+            store_weather(fake_validated_weather, fake_raw_object)
+
+    mock_s3.put_object.assert_not_called()
+
+
+
+def test_minio_upload_failure():
+
+    fake_validated_weather={
+        "latitude": 38.952625,
+        "longitude": -92.36982,
+        "time": "2026-11-19T10:00",
+        "temperature": 19,
+        "units": "℃",
+        "message": "Success"
+    }
+    fake_raw_object = "weather/38.952625_-92.36982/20261119_1000.json"
+    mock_s3 = Mock()
+    mock_s3.put_object.side_effect = RuntimeError(
+        "Failed to upload validated weather data to MinIO"
+    )
+
+    with patch (
+        "run_weather_V2.create_s3_client",
+        return_value = mock_s3
+    ) as mock_s3_client:
+        with pytest.raises(RuntimeError, match = "Failed to upload"):
+            store_weather(fake_validated_weather, fake_raw_object)     
+
+
+
+    mock_s3.put_object.assert_called_once()
+    
+

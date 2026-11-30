@@ -125,7 +125,7 @@ def validate_weather(raw_object_key):
     except (json.JSONDecodeError, UnicodeDecodeError):
         logger.exception("Failed to Decode raw weather JSON")
         raise
-    
+
     # 4. Validate the weather data
     temperature, message = weather_validation(data)
 
@@ -164,7 +164,7 @@ def store_weather(validated_weather, raw_object_key):
     try:
         validated_json = json.dumps(validated_weather, indent=4)
     except (TypeError, ValueError):
-        logger.exception("Failed to encode validated weather to JSON")
+        logger.exception("Failed to convert validated weather to JSON")
         raise
     
     # 4. Upload validated JSON to MinIO
