@@ -1,5 +1,6 @@
 #import libraries
 import sys
+import math
 
 def weather_validation(data: dict):
 
@@ -14,9 +15,12 @@ def weather_validation(data: dict):
         return None, "ERROR: temperature_2m not found in the inner dictionary."
     
     temperature = current["temperature_2m"]
-    if not isinstance(temperature, (int, float)) or isinstance(temperature, bool):
+    if not isinstance(temperature, (int, float)) or isinstance(temperature, bool) or not math.isfinite(temperature) :
         return None, "ERROR: temperature_2m is not a number."
-    
+
+    if not (-90 <= temperature <= 60 ):
+        return None, "ERROR: temperature_2m is outside the acceptable range."
+
     return temperature, "Success"
 
 

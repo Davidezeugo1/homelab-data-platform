@@ -1,4 +1,5 @@
 import json
+import math
 import logging
 from datetime import datetime, timezone
 from src.pipeline import create_s3_client, url, params
@@ -11,6 +12,57 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
+
+def build_weather_object_key(data):
+
+    # 1. Confirm API response is a dictionary
+    if not isinstance(data, dict):
+        raise ValueError("Weather API response must be a dictionary.")
+
+    # 2. Validate current weather section
+    current = data.get("current")
+
+    if not isinstance(current, dict):
+        raise ValueError("'current' is missing or is not a dictionary.")
+
+    # 3. Validate observation timestamp
+    observation_time = current.get("time")
+
+    if not isinstance(observation_time, str) or not observation_time.strip():
+        raise ValueError("'current.time' is missing or invalid.")
+
+    try:
+        timestamp = datetime.strptime(
+            observation_time, "%Y-%m-%dT%H:%M"
+        ).strftime("%Y%m%d_%H%M")
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid weather observation timestamp: {observation_time}"
+        ) from exc
+
+    # 4. Validate latitude and longitude
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+
+    for name, coordinate in (
+        ("latitude", latitude),
+        ("longitude", longitude)
+    ):
+        if (
+            isinstance(coordinate, bool)
+            or not isinstance(coordinate, (int, float))
+            or not math.isfinite(coordinate)
+        ):
+            raise ValueError(f"{name} must be a valid number.")
+
+    if not -90 <= latitude <= 90:
+        raise ValueError("Latitude must be between -90 and 90.")
+
+    if not -180 <= longitude <= 180:
+        raise ValueError("Longitude must be between -180 and 180.")
+
+    # 5. Generate deterministic object key
+    return f"weather/{latitude}_{longitude}/{timestamp}.json"
 
 def extract_weather():
 
@@ -25,15 +77,8 @@ def extract_weather():
         logger.exception("Could not fetch weather_data")
         raise 
 
-    # 3. Generate a deterministic object key
-    timestamp = datetime.strptime(
-        data["current"]["time"], "%Y-%m-%dT%H:%M"
-    ).strftime("%Y%m%d_%H%M")
-
-    latitude = data["latitude"]
-    longitude = data["longitude"]
-
-    raw_object_key = f"weather/{latitude}_{longitude}/{timestamp}.json"
+    # 3. Fetch object key 
+    raw_object_key = build_weather_object_key(data) 
 
     # 4. Convert dictionary to JSON
     weather_json = json.dumps(data, indent=4)
@@ -80,6 +125,7 @@ def validate_weather(raw_object_key):
     except (json.JSONDecodeError, UnicodeDecodeError):
         logger.exception("Failed to Decode raw weather JSON")
         raise
+    
     # 4. Validate the weather data
     temperature, message = weather_validation(data)
 
@@ -112,8 +158,7 @@ def store_weather(validated_weather, raw_object_key):
     s3_client = create_s3_client()
 
     # 2. Reuse the original filename for traceability
-    filename = raw_object_key.split("/")[-1]
-    validated_object_key = f"weather/{filename}"
+    validated_object_key =  raw_object_key 
 
     # 3. Convert validated dictionary to JSON
     try:
