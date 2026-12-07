@@ -31,12 +31,13 @@ data quality, and analytics.
 - `scripts/` — Health checks and operational utilities
 - `projects/weather-etl/` — First end-to-end ETL project
 
-### Planned Projects
 
-1. Weather ETL pipeline
-2. Pipeline orchestration and data-quality checks
-3. Pipeline observability dashboard
-4. Streaming data engineering project
+### Project Status
+
+1.[Weather ETL Pipeline](projects/weather-etl/README.md) — Implemented and orchestrated with Apache Airflow. Includes API extraction, data validation, MinIO storage, automated tests, and GitHub Actions CI.
+2. **NYC Taxi Data Lake** — Planned.
+3. **Crypto Streaming Pipeline** — Planned.
+4. **Pipeline Observability Dashboard** — Planned.
 
 ### Security
 

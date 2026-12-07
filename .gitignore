@@ -18,8 +18,8 @@ venv/
 .coverage
 htmlcov/
 
-# Local development and reference scripts
-scripts/
+# Temporary Weather ETL development scripts
+/projects/weather-etl/scripts/
 
 # Logs and local data
 *.log

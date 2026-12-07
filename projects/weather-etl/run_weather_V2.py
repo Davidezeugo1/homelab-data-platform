@@ -189,4 +189,4 @@ if __name__ == "__main__":
     raw_object_key = extract_weather()
     valid_weather = validate_weather(raw_object_key)
     store_weather_data = store_weather(valid_weather, raw_object_key)
-    print(f"Extraction successful: {raw_object_key}")
+    print(f"Weather ETL pipeline completed successfully: {raw_object_key}")
