@@ -49,6 +49,7 @@ flowchart TD
         J[Test Results]
         G --> H --> I --> J
     end
+```
 
 ## Technology Stack
 
