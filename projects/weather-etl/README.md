@@ -14,8 +14,8 @@ The project also includes automated tests with pytest and continuous integration
 
 The pipeline currently implements two layers of a medallion-style architecture, separating raw source data from validated output.
 
-- **Raw data:** The original Open-Meteo API response is stored in the `raw-data` MinIO bucket. Preserving the original response provides a reference for debugging, auditing, reprocessing, and future analysis.
-- **Validated data:** After extraction, the pipeline retrieves the raw response, validates the temperature and required data structure, and transforms the response into a smaller JSON record. This record is stored in the `validated-data` MinIO bucket.
+- **Raw data (Bronze layer):** The original Open-Meteo API response is stored in the `raw-data` MinIO bucket. Preserving the original response provides a reference for debugging, auditing, reprocessing, and future analysis.
+- **Validated data (Silver layer):** After extraction, the pipeline retrieves the raw response, validates the temperature and required data structure, and transforms the response into a smaller JSON record. This record is stored in the `validated-data` MinIO bucket.
 
 This separation improves data quality, simplifies downstream consumption, and preserves the original source data for troubleshooting and future transformations.
 
@@ -24,6 +24,31 @@ Apache Airflow orchestrates the three pipeline tasks:
 1. Extract weather data.
 2. Validate and transform the raw response.
 3. Store the validated record.
+
+### Architecture Diagram
+
+```mermaid
+flowchart TD
+    A[Open-Meteo API] --> B[Extract] 
+    B --> C[MinIO Raw Data - Bronze]
+    C --> D[Validate and Transform]
+    D --> F[Store]
+    F --> E[MinIO Validated Data - Silver]
+    subgraph AF [Airflow DAG - ExternalPythonOperator]
+        B
+        D
+        F
+    end
+    B -.->|XCom: raw_object_key| D
+    D -.->|XCom: validated_weather| F
+    B -.->|XCom: raw_object_key| F
+    subgraph CI [GitHub Actions - CI]
+        G[Code Push or Pull Request]
+        H[Install Dependencies]
+        I[Run pytest]
+        J[Test Results]
+        G --> H --> I --> J
+    end
 
 ## Technology Stack
 
@@ -86,7 +111,6 @@ weather-etl/
 ├── pytest.ini
 ├── requirements.txt
 ├── requirements-dev.txt
-├── run_weather.py
 ├── run_weather_V2.py
 └── README.md
 ```
@@ -297,7 +321,7 @@ The DAG, `weather_etl_pipeline_v2`, consists of three tasks that execute in sequ
 
 ### Task Communication with XCom
 
-Airflow XCom (cross-communication) passes small amounts of data between tasks.
+Airflow XCom (cross-task communication) passes small amounts of data between tasks.
 
 In this pipeline:
 

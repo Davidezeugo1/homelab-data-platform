@@ -20,6 +20,7 @@ htmlcov/
 
 # Temporary Weather ETL development scripts
 /projects/weather-etl/scripts/
+/projects/weather-etl/run_weather.py
 
 # Logs and local data
 *.log
