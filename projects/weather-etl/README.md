@@ -345,6 +345,37 @@ The DAG includes the following execution settings:
 
 These settings provide controlled execution, task-level error handling, and isolation of the Weather ETL project's Python dependencies.
 
+## Pipeline Execution Evidence
+
+The following screenshots demonstrate the successful execution, storage, and automated testing of the Weather ETL pipeline.
+
+### 1. Airflow Orchestration
+
+The Airflow DAG successfully executes all three pipeline tasks: extraction, validation, and storage.
+
+![Airflow successful DAG run](docs/images/01-airflow-successful-dag-run.png)
+
+### 2. MinIO Data Storage
+
+Raw weather API responses are preserved in the Bronze layer (`raw-data`).
+
+![MinIO raw data bucket](docs/images/02-minio-raw-data.png)
+
+Validated weather records are stored in the Silver layer (`validated-data`). The same object key is maintained across both buckets to preserve data lineage.
+
+![MinIO validated data bucket](docs/images/03-minio-validated-data.png)
+
+### 3. Automated Testing and Continuous Integration
+
+GitHub Actions automatically runs the pytest suite when code is pushed to the main branch or a pull request targets main.
+
+![GitHub Actions successful workflow](docs/images/04-github-actions-ci-success.png)
+
+The test execution confirms that all 58 automated tests pass.
+
+![GitHub Actions pytest results](docs/images/05-github-actions-ci-test-passed.png)
+
+
 ## Future Improvements
 
 The following enhancements are planned to expand the pipeline's data processing and analytical capabilities:
