@@ -1,7 +1,7 @@
 import json
 import math
 import logging
-from datetime import datetime, timezone
+from datetime import datetime
 from src.pipeline import create_s3_client, url, params
 from src.extract import fetch_weather
 from src.validation import weather_validation
@@ -188,5 +188,5 @@ def store_weather(validated_weather, raw_object_key):
 if __name__ == "__main__":
     raw_object_key = extract_weather()
     valid_weather = validate_weather(raw_object_key)
-    store_weather_data = store_weather(valid_weather, raw_object_key)
+    validated_object_key = store_weather(valid_weather, raw_object_key)
     print(f"Weather ETL pipeline completed successfully: {raw_object_key}")
